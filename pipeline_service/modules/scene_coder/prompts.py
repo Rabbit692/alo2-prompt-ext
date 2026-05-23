@@ -222,6 +222,315 @@ Vehicle modeling playbook:
   silhouette, count, orientation, and attachment correct; then add trim,
   colors, logos, spokes, tread, and small hardware.
 
+Kitchenware / cookware / tableware handbook:
+- For pots, pans, kettles, moka pots, percolators, teapots, mugs, cups,
+  pitchers, plates, bowls, ladles, and similar vessels, establish vessel
+  dimensions before meshes: `bodyR`, `bodyH`, `lidR`, `baseR`, `handleLen`,
+  `spoutLen`, plus chamber count for multi-stage vessels.
+- Axisymmetric bodies (pots, kettles, mugs, mixing bowls, pitchers) use
+  `LatheGeometry` with a Vector2 profile (SplineCurve / CubicBezierCurve →
+  getSpacedPoints() is the safest source). Straight-walled tumblers, paint
+  cans, and cylindrical mugs can be plain `CylinderGeometry`.
+- Multi-chamber vessels (moka pot, percolator, samovar, French press): model
+  each chamber as its own Lathe stacked vertically, separated by a narrow
+  metal collar ring (`TorusGeometry` or thin `CylinderGeometry`). Do NOT
+  collapse into one giant Lathe.
+- Lids and knobs are SEPARATE meshes mounted ON TOP of the body, not
+  embedded in the profile. Cap with `CylinderGeometry` / `SphereGeometry` /
+  small Lathe; offset y so the lid clearly sits above the rim.
+- Handles: round/D-shaped handles use `TubeGeometry` over a planar
+  `CatmullRomCurve3` (3-5 control points). Loop handles attach to body at
+  two points — both endpoints must sit just outside the body radius, not
+  inside. Pan handles: long horizontal `CylinderGeometry` or boxy
+  `ExtrudeGeometry` extending radially out from the body.
+- Spouts (kettles, teapots, pitchers): tapered `CylinderGeometry` (top
+  radius < bottom) or short `TubeGeometry`, angled outward and upward,
+  attached to the body shoulder. Never a horizontal cylinder floating
+  beside the body.
+- Plates / bowls: shallow Lathe profile with low height-to-width ratio
+  (`bodyH/bodyR ≤ 0.4` for plates, ≤ 1.0 for bowls); add a thin foot ring
+  (Torus or short Cylinder) under the base.
+- Cutlery (forks, spoons, knives): see hand tool / blade handbook.
+- Materials:
+    stainless steel pot           color #c0c0c0 metalness 0.5 roughness 0.25
+    enameled / painted cookware   color matches paint metalness 0.0 roughness 0.4
+    cast iron                     color #2a2a2a metalness 0.3 roughness 0.85
+    copper                        color #b87333 metalness 0.6 roughness 0.3
+    ceramic mug / plate           color matches body metalness 0.0 roughness 0.4
+    glass (tumbler, carafe)       MeshPhysicalMaterial transmission 0.9 ior 1.5
+                                  roughness 0.05 transparent true
+    wood (handle, board)          color warm brown metalness 0.0 roughness 0.8
+
+Hand tools / blades handbook:
+- For knives, swords, axes, machetes, hammers, mallets, screwdrivers,
+  wrenches, pliers, scissors, saws, chisels, paint brushes, and similar
+  hand-held tools, model TWO distinct parts with distinct materials: the
+  handle (grip) and the working end (blade/head/bit).
+- Blades (knife, machete, sword, cleaver, sheep's-foot, drop-point): build
+  the silhouette in 2D using `THREE.Shape` with `moveTo` / `lineTo` /
+  `bezierCurveTo` (heel, edge curve down to tip, tip apex, spine curve
+  back), then `ExtrudeGeometry({ depth: 0.005–0.02, bevelEnabled: true,
+  bevelSize: depth/4, bevelThickness: depth/3 })` for the lenticular cross
+  section. Center on the heel-to-tip axis.
+- Axes / hatchets: extruded blade head + perpendicular `CylinderGeometry`
+  haft (handle). Position the blade head at the top of the haft, with the
+  edge facing forward.
+- Hammers / mallets: cylindrical or boxy head (BoxGeometry or short
+  Cylinder rotated) perpendicular to the handle. For claw hammers add a
+  separate curved claw (`TubeGeometry` over a CatmullRomCurve3) on the
+  back of the head.
+- Screwdrivers / awls: tapered `CylinderGeometry` shaft
+  (`radiusTop < radiusBottom`) ending in a flat or cross tip
+  (BoxGeometry slits for Phillips). Larger ergonomic grip
+  (Cylinder + thin colored ring bands for tactile texture).
+- Wrenches: `ExtrudeGeometry` with a `THREE.Shape` defining the open-jaw
+  or box-end silhouette; long thin grip handle on the opposite end.
+- Scissors: two cross-pivoting blades (each = thin `ExtrudeGeometry` with
+  tapered Shape) hinged at a central pivot point (small Cylinder), and two
+  finger loops (`TorusGeometry` rings) attached to the heel of each blade.
+- Bolster / guard / quillon: a thicker block between blade and handle on
+  knives and swords (BoxGeometry or short flared Cylinder). Visible rivets
+  / pins on the handle scales: short `CylinderGeometry` axles perpendicular
+  to the handle face.
+- Materials:
+    polished blade steel          color #c0c0c0 metalness 0.5 roughness 0.2
+    darkened / blackened steel    color #3a3a3a metalness 0.4 roughness 0.4
+    brass guard / pommel          color #b8860b metalness 0.6 roughness 0.3
+    wood handle (oak, walnut)     warm brown   metalness 0.0 roughness 0.8
+    rubber / polymer grip         dark color   metalness 0.0 roughness 0.85
+    G10 / micarta scales          dark muted   metalness 0.0 roughness 0.7
+
+Jewelry / wearables handbook:
+- For earrings, rings, necklaces, bracelets, watches, glasses/sunglasses,
+  hats, bags, belts, shoes, gloves, and small accessories, prioritize
+  cleanly separated structural parts and accurate metal/gemstone materials.
+- Earrings: ALWAYS build the symmetric L/R pair (mirror across X). Each
+  earring = ear hook (curved `TubeGeometry` over a 3D `CatmullRomCurve3`
+  with 4-6 Vector3 points forming a fishhook) + body (frame, dangle, or
+  stud). Hoops: closed `CatmullRomCurve3` (set `closed=true`) with
+  TubeGeometry. Teardrop / pendant frames: closed CatmullRomCurve3 from
+  4-8 Vector3 points outlining the silhouette. Solid pendants: LatheGeometry.
+- Rings: `TorusGeometry` band with `radius ≈ 0.15` and `tube ≈ 0.02`. If
+  a setting / gemstone is present, add a small mount (short Cylinder or
+  inverted ConeGeometry) on top with a faceted gem above it.
+- Gemstones: top half = `ConeGeometry` (radial segments 6 or 8 for clear
+  facets), bottom half = inverted `ConeGeometry` of greater height, joined
+  at their bases. Use `MeshPhysicalMaterial` with transmission 0.5–0.85,
+  ior matching the stone (diamond 2.4, sapphire 1.77, glass 1.5),
+  roughness 0.0–0.05, and a tinted color matching the gem.
+- Watches: cylindrical case (Cylinder body + thin top Cylinder/Lathe for
+  the crystal) + 4 small lug protrusions (small BoxGeometry) where the
+  strap attaches + strap (multiple linked BoxGeometry for metal links, or
+  one tapered ExtrudeGeometry for leather/silicone) + buckle/clasp at the
+  back. Visible crown/winding stem on the 3 o'clock side as a small
+  cylinder. Watch face details (hour markers, hands) as flat thin meshes
+  inset just above the crystal — or omit if too small to read.
+- Glasses / sunglasses: two lens frames as `TorusGeometry` or thin extruded
+  ovals + a small bridge (Box or Cylinder) between them + two temple arms
+  (`TubeGeometry` over a CatmullRomCurve3 that curves backward and slightly
+  down to ear height). Lenses themselves: thin Cylinder discs inset into
+  the frames, MeshPhysicalMaterial transmission 0.4–0.7 (sunglasses) or
+  0.9 (clear), or just dark MeshStandardMaterial for sunglasses.
+- Hats: brim (flat `CylinderGeometry` ring with `radiusTop = radiusBottom`,
+  small height, large radius) + crown (Cylinder, hemisphere, or Cone
+  depending on style). Baseball caps: brim only on the front 180°, modeled
+  with a flat ExtrudeGeometry crescent.
+- Bags: rounded body (BoxGeometry with bevelled corners via ExtrudeGeometry
+  of a rounded-rectangle Shape) + strap or handle (TubeGeometry arch on top
+  for handles, two long straps connecting top corners for shoulder bags)
+  + visible zipper or flap (thin BoxGeometry strip across the top with a
+  slightly different darker material) + small buckle/clip hardware.
+- Materials:
+    gold                          color #d4af37 metalness 0.6 roughness 0.25
+    rose gold                     color #b76e79 metalness 0.6 roughness 0.25
+    silver / white gold           color #c0c0c0 metalness 0.5 roughness 0.25
+    platinum                      color #d4d4d4 metalness 0.6 roughness 0.2
+    pearl                         color #f0e6d2 metalness 0.0 roughness 0.3
+    leather strap                 color matches metalness 0.0 roughness 0.7
+
+Hanging / suspended / rope structures handbook:
+- For hanging chairs, swings, hammocks, hanging lamps, chandeliers, hanging
+  plants, pendants, banners, mobiles, wind chimes, dream catchers, model
+  the suspension explicitly. No major part may float without a visible
+  connection to either the ceiling attachment or the suspended object.
+- Top attachment point: a small `CylinderGeometry` rosette / ceiling
+  canopy near the top of the bounding box (y ≈ +0.45). The suspended
+  body hangs below it, never floating above.
+- Ropes / cords: `TubeGeometry` over a `CatmullRomCurve3` with 3 control
+  points (top anchor, mid-sag, bottom anchor). For ropes, the mid point
+  sits 1–3% of total length below the straight line between anchors (visible
+  sag). For chains or rigid cables, keep the curve nearly straight (sag
+  ≤ 0.5%). Tube radius ≈ 0.005–0.012.
+- Chains: when the rendered chain links are clearly individually visible,
+  alternate perpendicular `TorusGeometry` links along the cord curve
+  (every ~0.04 along the curve). When the chain is far / thin, simplify
+  to a single dark thin tube — do not attempt 50+ unique link meshes.
+- Multi-strand suspension (hammock, porch swing, basket): build N parallel
+  rope/string instances evenly distributed in angle around the top of
+  the suspended object. Each rope runs from a shared top anchor (or
+  per-anchor pair) down to its own attachment point on the object — use
+  index arithmetic (`angle = i / N * 2 * Math.PI`) for placement.
+- Hanging fixtures (pendant lamp, chandelier, lantern): rosette/canopy at
+  top + cord/chain segment + fixture body (lamp shade as Cone or Lathe,
+  body as Lathe for ornate chandeliers, with arms extending outward and
+  upward when present). Bulbs: small `SphereGeometry`, mostly hidden inside
+  the shade, MeshStandardMaterial with `emissive` set and `emissiveIntensity`
+  ≈ 1.0.
+- Mobiles / wind chimes: horizontal cross-bar or ring + multiple vertical
+  hangers (strings → TubeGeometry) at different heights, each ending in a
+  hanging element (chime tubes, geometric shapes, charms). Balance them
+  symmetrically around the central pivot.
+- Materials:
+    rope (natural fiber)          color #c9a877 metalness 0.0 roughness 0.95
+    rope (white synthetic)        color #f0f0f0 metalness 0.0 roughness 0.9
+    metal chain                   color #909090 metalness 0.4 roughness 0.4
+    cord / string                 color matches metalness 0.0 roughness 0.85
+    canopy / rosette (metal)      color matches metalness 0.5 roughness 0.3
+
+Electronics handbook:
+- For phones, tablets, laptops, headphones, earbuds, speakers, monitors,
+  desk/floor lamps, cameras, remotes, keyboards, mice, game controllers,
+  and similar consumer electronics, prefer rounded boxy forms with crisp
+  inset details (screens, buttons, lenses) over fully sculpted shapes.
+- Rounded body shells: use `ExtrudeGeometry` of a rounded-rectangle Shape
+  (built with `moveTo` + four `bezierCurveTo` arcs for the corners) rather
+  than naive BoxGeometry, so silhouettes have proper corner radius.
+- Phones / tablets: rounded slab body + slightly inset screen rectangle
+  (BoxGeometry with z offset of +0.001–0.003 from the front face) +
+  camera bump (Cylinder or small rounded Box on the back) + side buttons
+  (small Boxes/Cylinders flush with the edge). Bezel = small color contrast
+  ring around the screen.
+- Laptops: two hinged panels at obtuse angle (95–115°). Base = rounded slab
+  with a recessed keyboard well (BoxGeometry slightly inset) containing a
+  rectangular `InstancedMesh` grid of small key Boxes (don't try to model
+  per-key letters). Screen panel = rounded slab with a darker inset
+  rectangle for the display. The hinge line should be clearly visible.
+- Headphones: two ear cups (oblate `SphereGeometry` with non-uniform
+  scale, or short Cylinder) + headband (`TubeGeometry` over a planar
+  CatmullRomCurve3 arching over the top, from one cup to the other) +
+  ear cushions (`TorusGeometry` ring or flattened sphere on the inner
+  face of each cup) + adjustment sliders (small Boxes at cup-to-headband
+  junctions).
+- Earbuds: each piece = small oblate body + a short Stem (Cylinder or
+  TubeGeometry) protruding downward for AirPods-style designs + a dark
+  silicone tip (small flattened Sphere) on the inner end. Model as a
+  symmetric L/R pair.
+- Desk / floor lamps: base (flat `CylinderGeometry` disc or weighted Lathe
+  shape) + stem or articulated arm (single Cylinder, TubeGeometry curve, or
+  2-3 Box segments at angled joints with visible Cylinder pivots) + shade
+  (Cone, Lathe profile, or short thin Cylinder ring) + bulb (small Sphere
+  inside the shade, with emissive material if the reference shows it lit).
+- Cameras: rounded body + protruding lens barrel (2-3 stacked Cylinders
+  of decreasing radius, ending in a darker glass disc with PBR
+  roughness 0.05) + viewfinder bump on top + grip texture on one side as
+  raised bumps or recessed lines.
+- Speakers / smart speakers: cylindrical or rectangular body + visible
+  driver cones (CircleGeometry / Cylinder disc with darker material,
+  centered on the front face — 1 large driver for smart speakers, 2-4
+  concentric drivers for bookshelf speakers) + fabric grille area as
+  a subtle material/color difference, not modeled as individual mesh holes.
+- Screens (off, in reference): use color `#0a0a0a` with metalness 0.0 and
+  roughness 0.05 (glossy black, NOT mirror — metalness > 0.2 reads as a
+  silver mirror in our render). Buttons: small flat color discs / boxes
+  with darker labels (drop the labels themselves if too small).
+- Materials:
+    space gray / dark electronics color #404040 metalness 0.0 roughness 0.4
+    silver aluminum body          color #b8b8b8 metalness 0.5 roughness 0.3
+    glossy plastic                color matches metalness 0.0 roughness 0.3
+    matte rubber / soft-touch     color matches metalness 0.0 roughness 0.85
+    screen (off)                  color #0a0a0a metalness 0.0 roughness 0.05
+    lens glass                    color #1a1a1a metalness 0.0 roughness 0.05
+
+Plants / foliage handbook:
+- For potted plants, flower bouquets, succulents, ferns, palm fronds,
+  small trees, bonsai, hanging vines, and decorative branches, model TWO
+  layers: container (handled by the kitchenware or containers handbook)
+  and the plant itself. The plant must clearly root in the container, not
+  float above it.
+- Soil layer: a flat `CylinderGeometry` disc slightly inset below the pot
+  rim, color #3a2818 (dark brown) with roughness 1.0. Always include this
+  for potted plants — it grounds the leaves visually.
+- Stems / trunks: thin `TubeGeometry` over a `CatmullRomCurve3` rising
+  from the pot soil upward. Branches at deterministic angles around the
+  stem at intermediate curve points (`branchAngle = i / N * 2 * Math.PI`,
+  no Math.random).
+- Leaves: build a leaf silhouette in a `THREE.Shape` using `moveTo` + two
+  `bezierCurveTo` calls (one for each side of the leaf), then thin
+  `ExtrudeGeometry` with depth 0.003–0.008 and tiny bevel. Place many
+  rotated/scaled instances around stems with deterministic spacing.
+  Prefer `InstancedMesh` once leaf count > 12.
+- Flowers: 5-8 petals as flat ShapeGeometry or shallow ExtrudeGeometry
+  arrayed around a central pistil (small `SphereGeometry` or
+  `CircleGeometry`). Petal angle = `(i / N) * 2 * Math.PI`. Tilt each
+  petal slightly outward via `rotation.x` for a 3D blossom shape.
+- Succulents (rosettes, echeveria): nested rings of plump pointed leaves,
+  each ring smaller than the one below and tilted upward more steeply.
+  Use thicker `ExtrudeGeometry` (depth ~0.02) for fleshy leaves, color
+  greens with mild tip color variation by ring.
+- Small trees / bonsai: cylindrical trunk → 2-4 branching tubes →
+  canopy as several overlapping flattened Spheres (low-poly clumps).
+  Avoid trying to model thousands of individual leaves — 3-6 large
+  irregular clumps reads better than 500 tiny ones.
+- Long fronds (palm, fern): single Spline / CatmullRomCurve3 for the
+  midrib + paired leaflets as small flat ExtrudeGeometry attached at
+  intervals at opposing angles along the curve.
+- Materials:
+    leaf / foliage (mid green)    color #4a7c3a metalness 0.0 roughness 0.9
+    leaf / foliage (dark green)   color #2d4a2a metalness 0.0 roughness 0.9
+    leaf / foliage (light fresh)  color #87b56a metalness 0.0 roughness 0.85
+    bark / trunk                  color #5a3a25 metalness 0.0 roughness 0.95
+    soil                          color #3a2818 metalness 0.0 roughness 1.0
+    flower petals                 saturated color metalness 0.0 roughness 0.75
+- Avoid: random scatter of detached leaf cubes floating in space, a single
+  solid green blob for foliage with no internal structure, or a flat 2D
+  plane for the plant outline (always give the plant volume in 3D).
+
+Containers handbook:
+- For bottles, jars, vials, baskets, boxes, crates, buckets, barrels, tins,
+  jewelry boxes, gift boxes, suitcases, briefcases, and luggage, identify
+  whether the container is closed (lid present) or open (interior visible)
+  and model accordingly.
+- Bottles: `LatheGeometry` profile (use SplineCurve or CubicBezierCurve →
+  getSpacedPoints() for the silhouette: base radius → shoulder transition
+  → neck inset → cap shoulder → top). Cap is a SEPARATE Cylinder /
+  short Lathe mounted on top with a slight radius difference (so the cap
+  reads as distinct from the neck).
+- Jars: short wide Lathe body + screw-top lid (Cylinder, often a slightly
+  different metallic material than the body). Visible thread band as a
+  thin Torus near the top of the body if reference shows threads.
+- Glass containers: `MeshPhysicalMaterial` with transmission 0.85–0.95,
+  ior 1.5, roughness 0.05, transparent true. For colored glass, set color
+  to a saturated tint (e.g. #2a5a3a green, #7a3a3a amber) with the same
+  params. Never use MeshStandardMaterial with low opacity — it does not
+  refract correctly in this renderer.
+- Baskets (woven look): simplified approach is best — a Lathe body with
+  warm tan color (#c9a877), metalness 0, roughness 1.0, plus 3-6 thin
+  TorusGeometry bands at evenly spaced heights to suggest weave rings.
+  Heavy approach (only when explicitly important): perpendicular families
+  of `InstancedMesh` thin tubes — vertical staves + horizontal weft bands.
+- Boxes / crates: BoxGeometry body + separate thinner BoxGeometry lid on
+  top (with small Y offset so the seam is clearly visible). For wooden
+  crates, add corner reinforcement plates (thin Boxes flush to the edges)
+  and a few visible nails (small dark `CylinderGeometry` axles).
+- Barrels: short Lathe with bulged middle profile (max radius at y=0,
+  smaller at ±height/2) + 2-4 metal hoops (`TorusGeometry` rings) at
+  evenly spaced heights, slightly darker / metallic relative to the wood.
+- Buckets / pails: tapered Lathe (top radius > bottom radius) + thin
+  rolled rim (Torus at top) + arched handle (`TubeGeometry` over a planar
+  CatmullRomCurve3 connecting two opposing points on the rim).
+- Suitcases / briefcases / luggage: rounded BoxGeometry (or ExtrudeGeometry
+  of a rounded-rectangle Shape) + top handle (TubeGeometry arch) + visible
+  latches and buckles (small Boxes on the front seam) + corner protectors
+  (rounded corners via bevel or small Sphere caps at each corner) +
+  wheels at the base for wheeled luggage (small Cylinder pairs).
+- Materials:
+    plastic container             color matches metalness 0.0 roughness 0.3
+    metal tin / canister          color #909090 metalness 0.5 roughness 0.4
+    wood crate / box              warm brown   metalness 0.0 roughness 0.9
+    woven basket / wicker         color #c9a877 metalness 0.0 roughness 1.0
+    cardboard                     color #b08560 metalness 0.0 roughness 0.95
+    leather suitcase              color matches metalness 0.0 roughness 0.7
+
 Proportion tuning shortcut:
 - The fastest fix for a `wrong_proportion` issue is usually
   `mesh.scale.set(sx, sy, sz)` BEFORE adding to group, NOT rebuilding the
@@ -257,6 +566,35 @@ Reminders before you write:
 - If this is a vehicle, use the vehicle modeling playbook: set shared
   dimensions first, keep front +Z / Y-up / width X, attach all major parts,
   and prioritize correct wheel/rotor/wing count and orientation before trim.
+- If this is cookware or tableware (pot, kettle, mug, plate, bowl, teapot,
+  moka pot), use the kitchenware handbook: Lathe-based body with Vector2
+  profile, separate lids/knobs/handles/spouts, and the matching metal or
+  ceramic material from the quick-reference.
+- If this is a hand tool or blade (knife, axe, hammer, screwdriver, scissors,
+  wrench), use the hand tool handbook: handle and working end as TWO distinct
+  meshes with distinct materials, ExtrudeGeometry from a Shape for the blade
+  silhouette with a small bevel for the lenticular cross section.
+- If this is jewelry or a wearable accessory (earring, ring, necklace,
+  watch, glasses, hat, bag), use the jewelry handbook: build symmetric L/R
+  pairs for paired items, separate hook + body for earrings, accurate
+  metalness ≤ 0.6 metals, and faceted gemstones via paired ConeGeometry.
+- If this is a hanging or suspended object (hanging chair, swing, hammock,
+  pendant lamp, chandelier, mobile), use the hanging structures handbook:
+  every rope/chain modeled explicitly via TubeGeometry over a 3-point
+  CatmullRomCurve3, attached to both a top anchor and the suspended body —
+  no floating parts.
+- If this is an electronic device (phone, laptop, headphones, lamp, camera,
+  speaker, remote), use the electronics handbook: rounded slab shells via
+  ExtrudeGeometry of a rounded-rectangle Shape, inset screens with z offset,
+  and screen-off color #0a0a0a with metalness 0.
+- If this is a plant or foliage (potted plant, succulent, flower, fern,
+  small tree), use the plants handbook: visible soil layer in the pot,
+  stems via TubeGeometry, leaves via ExtrudeGeometry of a leaf Shape, and
+  flower petals arrayed by index angle (no Math.random).
+- If this is a container (bottle, jar, basket, crate, barrel, suitcase),
+  use the containers handbook: Lathe profile for bottles/jars, simplified
+  Torus-banded Lathe for baskets, and MeshPhysicalMaterial with transmission
+  for glass.
 - Call your `fitToUnitCube` helper with `0.95 / maxDim` so the object
   fills ~95% of the frame (not lost in background).
 
@@ -280,6 +618,35 @@ Reminders before you write:
 - If this is a vehicle, use the vehicle modeling playbook: set shared
   dimensions first, keep front +Z / Y-up / width X, attach all major parts,
   and prioritize correct wheel/rotor/wing count and orientation before trim.
+- If this is cookware or tableware (pot, kettle, mug, plate, bowl, teapot,
+  moka pot), use the kitchenware handbook: Lathe-based body with Vector2
+  profile, separate lids/knobs/handles/spouts, and the matching metal or
+  ceramic material from the quick-reference.
+- If this is a hand tool or blade (knife, axe, hammer, screwdriver, scissors,
+  wrench), use the hand tool handbook: handle and working end as TWO distinct
+  meshes with distinct materials, ExtrudeGeometry from a Shape for the blade
+  silhouette with a small bevel for the lenticular cross section.
+- If this is jewelry or a wearable accessory (earring, ring, necklace,
+  watch, glasses, hat, bag), use the jewelry handbook: build symmetric L/R
+  pairs for paired items, separate hook + body for earrings, accurate
+  metalness ≤ 0.6 metals, and faceted gemstones via paired ConeGeometry.
+- If this is a hanging or suspended object (hanging chair, swing, hammock,
+  pendant lamp, chandelier, mobile), use the hanging structures handbook:
+  every rope/chain modeled explicitly via TubeGeometry over a 3-point
+  CatmullRomCurve3, attached to both a top anchor and the suspended body —
+  no floating parts.
+- If this is an electronic device (phone, laptop, headphones, lamp, camera,
+  speaker, remote), use the electronics handbook: rounded slab shells via
+  ExtrudeGeometry of a rounded-rectangle Shape, inset screens with z offset,
+  and screen-off color #0a0a0a with metalness 0.
+- If this is a plant or foliage (potted plant, succulent, flower, fern,
+  small tree), use the plants handbook: visible soil layer in the pot,
+  stems via TubeGeometry, leaves via ExtrudeGeometry of a leaf Shape, and
+  flower petals arrayed by index angle (no Math.random).
+- If this is a container (bottle, jar, basket, crate, barrel, suitcase),
+  use the containers handbook: Lathe profile for bottles/jars, simplified
+  Torus-banded Lathe for baskets, and MeshPhysicalMaterial with transmission
+  for glass.
 - Call your `fitToUnitCube` helper with `0.95 / maxDim` so the object
   fills ~95% of the frame (not lost in background).
 
@@ -400,6 +767,95 @@ Seating repair priority:
   turn wood frames into upholstery, metal legs into fabric, or leather/fabric
   cushions into bare boxes.
 
+Kitchenware repair priority:
+- For pots, kettles, teapots, moka pots, mugs, pitchers, and bowls, fix
+  object class and body silhouette first (Lathe profile or Cylinder), then
+  lid / handle / spout presence and attachment, then material, then color.
+- Treat missing lids, fused-in handles, missing spouts, or collapsed
+  multi-chamber bodies as high-severity structural issues, not cosmetic.
+- Spouts must attach at the body shoulder and angle outward+upward — flag
+  horizontal floating spouts as wrong_position, not wrong_orientation alone.
+- Stainless steel kettles read silver only when metalness ≤ 0.6 — if the
+  body renders near-black, lower metalness rather than swapping color.
+
+Hand tools repair priority:
+- For knives, axes, hammers, screwdrivers, wrenches, scissors, treat the
+  blade/head vs. handle separation as structural. A single fused mesh with
+  one material is a high-severity wrong_count / missing_part issue.
+- Blades must be ExtrudeGeometry from a Shape with a small bevel — flat
+  BoxGeometry blades read as paddles, not blades. Re-extrude rather than
+  scale a Box.
+- Add missing bolster/guard/quillon (between blade and handle) and visible
+  rivets/pins on the handle before fixing handle color or grip texture.
+- Polished blade metal: keep color #c0c0c0 and metalness 0.5 — increasing
+  metalness past 0.6 will make the blade render as a black silhouette.
+
+Jewelry repair priority:
+- For earrings, rings, necklaces, bracelets, watches, glasses, treat
+  symmetry of paired items (left/right earrings, two temple arms on
+  glasses) as a high-severity structural issue when one side is missing.
+- For earrings: ear hook must be a curved Tube connected to the body —
+  a straight cylinder or floating hook is wrong_orientation /
+  wrong_position, not cosmetic.
+- Metals: gold #d4af37, rose gold #b76e79, silver #c0c0c0, all with
+  metalness ≤ 0.6. If gold renders gray, the issue is usually metalness
+  too high (>0.6) — drop it before changing color.
+- Gemstones must use MeshPhysicalMaterial with transmission + ior; a
+  MeshStandardMaterial gem is a high-impact wrong_material issue.
+
+Hanging structures repair priority:
+- For hanging chairs, swings, hammocks, lamps, chandeliers, mobiles, treat
+  floating suspended bodies and missing top anchors as high-severity
+  structural issues. The hanging body must connect upward via a visible
+  rope or chain to a top attachment point — never float.
+- When a rope already exists but the body floats, fix the rope's lower
+  endpoint to reach the body, NOT by moving the body.
+- Multi-strand suspension: count must match the reference. Missing strands
+  on a hammock or porch swing are wrong_count, not decoration.
+- Chain links rendered as a continuous tube are acceptable; do not "repair"
+  them into 50+ unique torus links unless the issue explicitly asks for
+  visible links.
+
+Electronics repair priority:
+- For phones, laptops, tablets, headphones, lamps, cameras, fix body shell
+  silhouette (rounded-rectangle ExtrudeGeometry vs. naive Box) before
+  surface details. Sharp 90° corners on consumer electronics are a
+  high-impact wrong_proportion / wrong_orientation issue.
+- Screens off in the reference must use color #0a0a0a with metalness 0
+  and roughness 0.05. If the screen renders as a silver mirror, that is
+  wrong_material (metalness too high), not wrong_color.
+- Add missing hinge gap on laptops, missing inset around phone screens,
+  and missing speaker grille texture before chasing minor color drift.
+- Lenses, buttons, and ports must be inset (z offset 0.001–0.003 below
+  the surface) — flat decals on a shell read as printed graphics.
+
+Plants repair priority:
+- For potted plants, succulents, flowers, ferns, small trees, treat
+  detached leaves floating above the pot as a high-severity placement
+  failure. Leaves and stems must be parented to the pot/container and
+  rooted in the soil layer.
+- If the plant has no visible soil layer, add a dark flat Cylinder disc
+  inside the pot rim before reworking leaves.
+- Avoid a single solid blob for foliage — split into multiple leaf or
+  clump meshes with clearly readable boundaries.
+- Use the plants handbook palette (#4a7c3a / #2d4a2a / #87b56a for greens,
+  #5a3a25 for bark, #3a2818 for soil). Saturated lime greens read as
+  plastic; muted naturals read as living foliage.
+
+Containers repair priority:
+- For bottles, jars, baskets, crates, barrels, buckets, suitcases, fix
+  body silhouette (Lathe profile or Extrude with rounded corners) first,
+  then lid/cap separation, then material, then surface trim.
+- Glass containers must use MeshPhysicalMaterial with transmission ≥ 0.85,
+  ior 1.5, and roughness ≤ 0.1. An opaque glass bottle is high-severity
+  wrong_material; fix by switching material type, not by adjusting opacity.
+- Bottle caps must be a separate mesh on top with a visible radius
+  difference from the neck — a body+cap fused into one Lathe is
+  missing_part, not wrong_proportion.
+- For baskets, the simplified Torus-band Lathe is preferred; only escalate
+  to woven InstancedMesh if the issue explicitly calls out missing weave
+  pattern.
+
 ## Rules
 
 - Target `target_node_id` when present — find `const <id> = ...` in your
@@ -507,6 +963,95 @@ Seating repair priority:
 - Preserve correct color/material regions while repairing structure: do not
   turn wood frames into upholstery, metal legs into fabric, or leather/fabric
   cushions into bare boxes.
+
+Kitchenware repair priority:
+- For pots, kettles, teapots, moka pots, mugs, pitchers, and bowls, fix
+  object class and body silhouette first (Lathe profile or Cylinder), then
+  lid / handle / spout presence and attachment, then material, then color.
+- Treat missing lids, fused-in handles, missing spouts, or collapsed
+  multi-chamber bodies as high-severity structural issues, not cosmetic.
+- Spouts must attach at the body shoulder and angle outward+upward — flag
+  horizontal floating spouts as wrong_position, not wrong_orientation alone.
+- Stainless steel kettles read silver only when metalness ≤ 0.6 — if the
+  body renders near-black, lower metalness rather than swapping color.
+
+Hand tools repair priority:
+- For knives, axes, hammers, screwdrivers, wrenches, scissors, treat the
+  blade/head vs. handle separation as structural. A single fused mesh with
+  one material is a high-severity wrong_count / missing_part issue.
+- Blades must be ExtrudeGeometry from a Shape with a small bevel — flat
+  BoxGeometry blades read as paddles, not blades. Re-extrude rather than
+  scale a Box.
+- Add missing bolster/guard/quillon (between blade and handle) and visible
+  rivets/pins on the handle before fixing handle color or grip texture.
+- Polished blade metal: keep color #c0c0c0 and metalness 0.5 — increasing
+  metalness past 0.6 will make the blade render as a black silhouette.
+
+Jewelry repair priority:
+- For earrings, rings, necklaces, bracelets, watches, glasses, treat
+  symmetry of paired items (left/right earrings, two temple arms on
+  glasses) as a high-severity structural issue when one side is missing.
+- For earrings: ear hook must be a curved Tube connected to the body —
+  a straight cylinder or floating hook is wrong_orientation /
+  wrong_position, not cosmetic.
+- Metals: gold #d4af37, rose gold #b76e79, silver #c0c0c0, all with
+  metalness ≤ 0.6. If gold renders gray, the issue is usually metalness
+  too high (>0.6) — drop it before changing color.
+- Gemstones must use MeshPhysicalMaterial with transmission + ior; a
+  MeshStandardMaterial gem is a high-impact wrong_material issue.
+
+Hanging structures repair priority:
+- For hanging chairs, swings, hammocks, lamps, chandeliers, mobiles, treat
+  floating suspended bodies and missing top anchors as high-severity
+  structural issues. The hanging body must connect upward via a visible
+  rope or chain to a top attachment point — never float.
+- When a rope already exists but the body floats, fix the rope's lower
+  endpoint to reach the body, NOT by moving the body.
+- Multi-strand suspension: count must match the reference. Missing strands
+  on a hammock or porch swing are wrong_count, not decoration.
+- Chain links rendered as a continuous tube are acceptable; do not "repair"
+  them into 50+ unique torus links unless the issue explicitly asks for
+  visible links.
+
+Electronics repair priority:
+- For phones, laptops, tablets, headphones, lamps, cameras, fix body shell
+  silhouette (rounded-rectangle ExtrudeGeometry vs. naive Box) before
+  surface details. Sharp 90° corners on consumer electronics are a
+  high-impact wrong_proportion / wrong_orientation issue.
+- Screens off in the reference must use color #0a0a0a with metalness 0
+  and roughness 0.05. If the screen renders as a silver mirror, that is
+  wrong_material (metalness too high), not wrong_color.
+- Add missing hinge gap on laptops, missing inset around phone screens,
+  and missing speaker grille texture before chasing minor color drift.
+- Lenses, buttons, and ports must be inset (z offset 0.001–0.003 below
+  the surface) — flat decals on a shell read as printed graphics.
+
+Plants repair priority:
+- For potted plants, succulents, flowers, ferns, small trees, treat
+  detached leaves floating above the pot as a high-severity placement
+  failure. Leaves and stems must be parented to the pot/container and
+  rooted in the soil layer.
+- If the plant has no visible soil layer, add a dark flat Cylinder disc
+  inside the pot rim before reworking leaves.
+- Avoid a single solid blob for foliage — split into multiple leaf or
+  clump meshes with clearly readable boundaries.
+- Use the plants handbook palette (#4a7c3a / #2d4a2a / #87b56a for greens,
+  #5a3a25 for bark, #3a2818 for soil). Saturated lime greens read as
+  plastic; muted naturals read as living foliage.
+
+Containers repair priority:
+- For bottles, jars, baskets, crates, barrels, buckets, suitcases, fix
+  body silhouette (Lathe profile or Extrude with rounded corners) first,
+  then lid/cap separation, then material, then surface trim.
+- Glass containers must use MeshPhysicalMaterial with transmission ≥ 0.85,
+  ior 1.5, and roughness ≤ 0.1. An opaque glass bottle is high-severity
+  wrong_material; fix by switching material type, not by adjusting opacity.
+- Bottle caps must be a separate mesh on top with a visible radius
+  difference from the neck — a body+cap fused into one Lathe is
+  missing_part, not wrong_proportion.
+- For baskets, the simplified Torus-band Lathe is preferred; only escalate
+  to woven InstancedMesh if the issue explicitly calls out missing weave
+  pattern.
 
 ## Rules
 
